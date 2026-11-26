@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Jogo da Forca</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #1e1e1e;
+            color: #eee;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Forca */
+        #forca {
+            position: relative;
+            width: 200px;
+            height: 260px;
+            margin: 20px auto;
+        }
+
+        .estrutura {
+            position: absolute;
+            background: #ff006f;
+        }
+
+        #base {
+            left: 0;
+            bottom: 0;
+            width: 140px;
+            height: 10px;
+        }
+
+        #poste {
+            left: 30px;
+            bottom: 0;
+            width: 10px;
+            height: 250px;
+        }
+
+        #topo {
+            left: 30px;
+            top: 0;
+            width: 120px;
+            height: 10px;
+        }
+
+        #corda {
+            left: 140px;
+            top: 0;
+            width: 4px;
+            height: 30px;
+        }
+
+        /* Boneco (escondido no início) */
+        /* Boneco (escondido no início) */
+        #boneco div {
+            position: absolute;
+            background: #ff006f;
+            visibility: hidden;
+        }
+
+        #cabeca {
+            left: 123px;
+            top: 30px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+        }
+
+        #tronco {
+            left: 140px;
+            top: 68px;
+            width: 4px;
+            height: 70px;
+        }
+
+        #braco-direito {
+            left: 142px;
+            top: 78px;
+            width: 4px;
+            height: 50px;
+            transform-origin: top;
+            transform: rotate(-45deg);
+        }
+
+        #braco-esquerdo {
+            left: 138px;
+            top: 78px;
+            width: 4px;
+            height: 50px;
+            transform-origin: top;
+            transform: rotate(45deg);
+        }
+
+        #perna-direita {
+            left: 142px;
+            top: 134px;
+            width: 4px;
+            height: 55px;
+            transform-origin: top;
+            transform: rotate(-30deg);
+        }
+
+        #perna-esquerda {
+            left: 138px;
+            top: 134px;
+            width: 4px;
+            height: 55px;
+            transform-origin: top;
+            transform: rotate(30deg);
+        }
+
+        /* Texto */
+        #codigo {
+            font-size: 2rem;
+            letter-spacing: 6px;
+            margin: 20px 0;
+        }
+
+        #campo-digito {
+            width: 50px;
+            font-size: 1.5rem;
+            text-align: center;
+            text-transform: lowercase;
+        }
+
+        button {
+            font-size: 1.1rem;
+            padding: 6px 14px;
+            cursor: pointer;
+        }
+
+        #status p {
+            font-size: 1.3rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Jogo da Forca</h1>
+
+    <div id="forca">
+        <div class="estrutura" id="base"></div>
+        <div class="estrutura" id="poste"></div>
+        <div class="estrutura" id="topo"></div>
+        <div class="estrutura" id="corda"></div>
+
+        <div id="boneco">
+            <div id="cabeca"></div>
+            <div id="tronco"></div>
+            <div id="braco-direito"></div>
+            <div id="braco-esquerdo"></div>
+            <div id="perna-direita"></div>
+            <div id="perna-esquerda"></div>
+        </div>
+    </div>
+
+    <div id="codigo"></div>
+
+    <p>Tentativas restantes: <strong id="tentativas">6</strong></p>
+    <p>Letras erradas: <strong id="descartados"></strong></p>
+
+    <input type="text" id="campo-digito" maxlength="1" autocomplete="off" autofocus>
+    <button id="btn-testar">Testar</button>
+
+    <div id="status"></div>
+
+    <script>
+        let palavra = ["estojo", "garrafa", "peixe", "guitarra", "touro", "fone"];
+
+        let tentativasRestantes = 6;
+
+        // Sorteia uma palavra aleatória
+        let numeroAleatorio = Math.floor(Math.random() * palavra.length);
+        let palavraEscolhida = palavra[numeroAleatorio];
+
+        let codigoOculto = [];
+        let letrasErradas = [];
+
+        for (let i = 0; i < palavraEscolhida.length; i++) {
+            codigoOculto.push("*");
+        }
+
+        // Elementos HTML
+        let codigo = document.getElementById("codigo");
+        codigo.innerHTML = codigoOculto.join(" ");
+
+        let telaTentativas = document.getElementById("tentativas");
+        let telaDescartados = document.getElementById("descartados");
+        let campoDigito = document.getElementById("campo-digito");
+        let btnTestar = document.getElementById("btn-testar");
+        let statusMensagem = document.getElementById("status");
+
+        // Partes do boneco
+        let partesBoneco = [
+            "cabeca",
+            "tronco",
+            "braco-direito",
+            "braco-esquerdo",
+            "perna-direita",
+            "perna-esquerda"
+        ];
+
+        // Evento do botão
+        btnTestar.addEventListener("click", testarCodigo);
+
+        // Desenha uma parte do boneco a cada erro
+        function desenharBoneco() {
+            let indice = 5 - tentativasRestantes; // 1º erro = 0 (cabeça)
+            let parte = document.getElementById(partesBoneco[indice]);
+
+            if (parte) {
+                parte.style.visibility = "visible";
+            }
+        }
+
+        function testarCodigo() {
+
+            // Impede jogar depois do fim da partida
+            if (tentativasRestantes <= 0 || !codigoOculto.includes("*")) {
+                return;
+            }
+
+            let digito = campoDigito.value.toLowerCase().trim();
+
+            campoDigito.value = "";
+            campoDigito.focus();
+
+            if (digito === "") {
+                return;
+            }
+
+            // Ignora letra repetida (não gasta tentativa)
+            if (letrasErradas.includes(digito) || codigoOculto.includes(digito)) {
+                return;
+            }
+
+            let encontrou = false;
+
+            // Verifica se a letra existe na palavra
+            for (let i = 0; i < palavraEscolhida.length; i++) {
+                if (palavraEscolhida[i] === digito) {
+                    codigoOculto[i] = digito;
+                    encontrou = true;
+                }
+            }
+
+            if (encontrou) {
+
+                codigo.innerHTML = codigoOculto.join(" ");
+
+            } else {
+
+                tentativasRestantes--;
+                letrasErradas.push(digito);
+
+                telaTentativas.innerHTML = tentativasRestantes;
+                telaDescartados.innerHTML += `${digito} `;
+
+                desenharBoneco();
+            }
+
+            // Verifica se perdeu ou ganhou
+            if (tentativasRestantes <= 0) {
+
+                statusMensagem.innerHTML =
+                    `<p style="color: red;"><strong>YOU DIED</strong> — A palavra era: ${palavraEscolhida}</p>`;
+
+                btnTestar.disabled = true;
+                campoDigito.disabled = true;
+
+            } else if (!codigoOculto.includes("*")) {
+
+                statusMensagem.innerHTML =
+                    `<p style="color: #139e0e;"><strong>YOU WIN</strong></p>`;
+
+                btnTestar.disabled = true;
+                campoDigito.disabled = true;
+            }
+        }
+
+        // Permite testar apertando Enter
+        campoDigito.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                testarCodigo();
+            }
+        });
+    </script>
+</body>
+
+</html>
